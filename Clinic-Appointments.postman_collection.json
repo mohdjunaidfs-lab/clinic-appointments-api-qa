@@ -1,0 +1,349 @@
+{
+  "info": {
+    "name": "Clinic Appointments API | QA Portfolio",
+    "description": "Nine ordered functional API checks against a local fictional clinic. Start with a fresh mock server.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8765",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "API-01 List appointments",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/appointments",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "appointments"
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"JSON content type\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+              "const result = pm.response.json();",
+              "pm.test(\"Appointments is an array\", () => pm.expect(result.appointments).to.be.an(\"array\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API-02 Create a valid appointment",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{baseUrl}}/appointments",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "appointments"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"patient_id\": \"SYN-1001\",\n  \"slot\": \"2030-06-15T09:00\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"JSON content type\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+              "const result = pm.response.json();",
+              "pm.test(\"Appointment has an assigned ID\", () => pm.expect(result.id).to.match(/^APT-\\d+$/));",
+              "pm.test(\"Details match the request\", () => pm.expect(result).to.include({patient_id:\"SYN-1001\",slot:\"2030-06-15T09:00\",status:\"scheduled\"}));",
+              "if (pm.response.code === 201 && result.id) pm.collectionVariables.set(\"appointmentId\", result.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API-03 Retrieve the created appointment",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/appointments/{{appointmentId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "appointments",
+            "{{appointmentId}}"
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"JSON content type\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+              "const result = pm.response.json();",
+              "pm.test(\"Retrieved the same appointment\", () => pm.expect(result).to.include({id:pm.collectionVariables.get(\"appointmentId\"),patient_id:\"SYN-1001\",slot:\"2030-06-15T09:00\",status:\"scheduled\"}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API-04 Reject a missing patient ID",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{baseUrl}}/appointments",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "appointments"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"slot\": \"2030-06-15T11:00\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"JSON content type\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+              "const result = pm.response.json();",
+              "pm.test(\"Error names the missing field\", () => pm.expect(result).to.deep.equal({error:\"required_field\",field:\"patient_id\"}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API-05 Reject an impossible appointment date",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{baseUrl}}/appointments",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "appointments"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"patient_id\": \"SYN-1001\",\n  \"slot\": \"2030-02-30T10:00\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"JSON content type\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+              "const result = pm.response.json();",
+              "pm.test(\"Invalid slot is identified\", () => pm.expect(result).to.deep.equal({error:\"invalid_slot\",field:\"slot\"}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API-06 Reject a duplicate time slot",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{baseUrl}}/appointments",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "appointments"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"patient_id\": \"SYN-1002\",\n  \"slot\": \"2030-06-15T09:00\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+              "pm.test(\"JSON content type\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+              "const result = pm.response.json();",
+              "pm.test(\"Duplicate slot is explained\", () => pm.expect(result.error).to.equal(\"slot_unavailable\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API-07 List still contains only the original booking",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/appointments",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "appointments"
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"JSON content type\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+              "const result = pm.response.json();",
+              "pm.test(\"No invalid or duplicate booking was added\", () => pm.expect(result.appointments).to.have.lengthOf(1));",
+              "pm.test(\"Original booking is unchanged\", () => pm.expect(result.appointments[0]).to.include({id:pm.collectionVariables.get(\"appointmentId\"),patient_id:\"SYN-1001\",slot:\"2030-06-15T09:00\",status:\"scheduled\"}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API-08 Cancel the appointment",
+      "request": {
+        "method": "DELETE",
+        "url": {
+          "raw": "{{baseUrl}}/appointments/{{appointmentId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "appointments",
+            "{{appointmentId}}"
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"JSON content type\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+              "const result = pm.response.json();",
+              "pm.test(\"Cancellation identifies the appointment\", () => pm.expect(result).to.deep.equal({id:pm.collectionVariables.get(\"appointmentId\"),status:\"cancelled\"}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API-09 Verify the cancelled appointment is gone",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/appointments/{{appointmentId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "appointments",
+            "{{appointmentId}}"
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+              "pm.test(\"JSON content type\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+              "const result = pm.response.json();",
+              "pm.test(\"Appointment no longer exists\", () => pm.expect(result.error).to.equal(\"not_found\"));",
+              "if (pm.response.code === 404) pm.collectionVariables.unset(\"appointmentId\");"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

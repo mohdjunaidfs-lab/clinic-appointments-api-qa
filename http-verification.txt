@@ -1,0 +1,9 @@
+PASS API-01 list
+PASS API-02 create
+PASS API-03 retrieve
+PASS API-04 missing patient ID
+PASS API-05 impossible date
+PASS API-06 duplicate slot
+PASS API-07 state unchanged after rejected requests
+PASS API-08 cancel
+PASS API-09 fetch after cancel
